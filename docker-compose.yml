@@ -1,0 +1,68 @@
+name: library
+
+x-service: &service
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5433:5432"            # для подключения DBeaver
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  auth-service:
+    <<: *service
+    build: ./services/auth-service
+    environment:
+      DATABASE_URL: postgresql+psycopg://auth_user:auth_pass@postgres/auth_db
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-in-production}
+      LIBRARIAN_EMAIL: ${LIBRARIAN_EMAIL:-librarian@library.local}
+      LIBRARIAN_PASSWORD: ${LIBRARIAN_PASSWORD:-librarian123}
+      ROOT_PATH: /api/auth
+
+  catalog-service:
+    <<: *service
+    build: ./services/catalog-service
+    environment:
+      DATABASE_URL: postgresql+psycopg://catalog_user:catalog_pass@postgres/catalog_db
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-dev-internal-token}
+      ROOT_PATH: /api/catalog
+
+  loan-service:
+    <<: *service
+    build: ./services/loan-service
+    environment:
+      DATABASE_URL: postgresql+psycopg://loan_user:loan_pass@postgres/loan_db
+      CATALOG_URL: http://catalog-service:8000
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-dev-internal-token}
+      ROOT_PATH: /api/loans
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+
+  gateway:
+    build: ./gateway
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - auth-service
+      - catalog-service
+      - loan-service
+      - frontend
+
+volumes:
+  pgdata:

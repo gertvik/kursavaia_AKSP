@@ -1,0 +1,38 @@
+@startuml seq_reserve
+!include _style.iuml
+skinparam sequenceMessageAlign center
+hide footbox
+autonumber
+actor "Читатель" as R
+participant "SPA" as S
+participant "API-шлюз" as G
+participant "Auth Service" as A
+participant "Loan Service" as L
+participant "Catalog Service" as C
+database "loan_db" as D
+
+R -> S : «Забронировать»
+S -> G : POST /api/loans/reservations\n{book_id}, Bearer JWT
+activate G
+G -> A : GET /verify
+A --> G : 200, X-User-Id, X-User-Role
+G -> L : POST /reservations\nX-User-Id, X-User-Role
+activate L
+L -> C : GET /books/{id}
+C --> L : 200 {title, available}
+L -> D : SELECT брони и выдачи читателя
+D --> L : строки
+L -> L : check_can_reserve()
+alt правила соблюдены
+  L -> D : INSERT reservations
+  L --> G : 201 Created
+  G --> S : 201
+  S --> R : «Книга забронирована на 3 дня»
+else нарушение правил
+  L --> G : 409 {detail}
+  deactivate L
+  G --> S : 409
+  deactivate G
+  S --> R : текст ошибки
+end
+@enduml

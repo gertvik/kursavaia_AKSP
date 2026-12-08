@@ -1,0 +1,71 @@
+@startuml classes
+!include _style.iuml
+hide circle
+skinparam classAttributeIconSize 0
+
+package "auth_db" {
+  class User <<table users>> {
+    {field} + id : integer {PK}
+    {field} email : varchar(254) {unique}
+    {field} full_name : varchar(150)
+    {field} password_hash : varchar(200)
+    {field} role : varchar(20)
+    {field} created_at : timestamptz
+  }
+}
+
+package "catalog_db" {
+  class Book <<table books>> {
+    {field} + id : integer {PK}
+    {field} isbn : varchar(17) {unique}
+    {field} title : varchar(300)
+    {field} year : integer
+    {field} publisher : varchar(150)
+    {field} genre : varchar(60)
+    {field} description : text
+  }
+  class Author <<table authors>> {
+    {field} + id : integer {PK}
+    {field} full_name : varchar(150) {unique}
+  }
+  class Copy <<table copies>> {
+    {field} + id : integer {PK}
+    {field} book_id : integer {FK}
+    {field} inventory_number : varchar(30) {unique}
+    {field} location : varchar(60)
+    {field} status : varchar(20)
+  }
+}
+
+package "loan_db" {
+  class Reservation <<table reservations>> {
+    {field} + id : integer {PK}
+    {field} user_id : integer
+    {field} book_id : integer
+    {field} book_title : varchar(300)
+    {field} created_at : timestamptz
+    {field} expires_at : timestamptz
+    {field} status : varchar(20)
+  }
+  class Loan <<table loans>> {
+    {field} + id : integer {PK}
+    {field} user_id : integer
+    {field} book_id : integer
+    {field} copy_id : integer
+    {field} inventory_number : varchar(30)
+    {field} book_title : varchar(300)
+    {field} issued_at : timestamptz
+    {field} due_at : timestamptz
+    {field} returned_at : timestamptz
+    {field} renewals : integer
+    {field} status : varchar(20)
+  }
+}
+
+Book "1" *-- "0..*" Copy
+Book "0..*" -- "1..*" Author : book_authors
+User "1" ..> "0..*" Reservation : user_id
+User "1" ..> "0..*" Loan : user_id
+Book "1" ..> "0..*" Reservation : book_id
+Copy "1" ..> "0..*" Loan : copy_id
+@enduml

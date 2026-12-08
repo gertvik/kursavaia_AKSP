@@ -1,0 +1,46 @@
+@startuml usecase
+!include _style.iuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor white
+}
+
+actor "Гость" as Guest
+actor "Читатель" as Reader
+actor "Библиотекарь" as Lib
+Reader -|> Guest
+
+rectangle "Система управления библиотечными ресурсами" {
+  usecase "Искать книги\nв каталоге" as UC1
+  usecase "Просматривать\nкарточку книги" as UC2
+  usecase "Зарегистрироваться" as UC3
+  usecase "Войти в систему" as UC4
+  usecase "Забронировать книгу" as UC5
+  usecase "Отменить бронь" as UC6
+  usecase "Просматривать свои\nвыдачи и брони" as UC7
+  usecase "Продлить выдачу" as UC8
+  usecase "Просматривать\nочередь броней" as UC9
+  usecase "Выдать книгу\nпо брони" as UC10
+  usecase "Принять возврат" as UC11
+  usecase "Добавить книгу\nи экземпляры" as UC12
+  usecase "Проверить правила\nпользования" as UC13
+}
+
+Guest --> UC1
+Guest --> UC2
+Guest --> UC3
+Reader --> UC4
+Reader --> UC5
+Reader --> UC6
+Reader --> UC7
+Reader --> UC8
+Lib --> UC4
+Lib --> UC9
+Lib --> UC10
+Lib --> UC11
+Lib --> UC12
+UC5 ..> UC13 : <<include>>
+UC8 ..> UC13 : <<include>>
+UC10 ..> UC13 : <<include>>
+@enduml

@@ -1,0 +1,40 @@
+@startuml seq_issue
+!include _style.iuml
+skinparam sequenceMessageAlign center
+hide footbox
+autonumber
+actor "Библиотекарь" as B
+participant "SPA" as S
+participant "API-шлюз" as G
+participant "Auth Service" as A
+participant "Loan Service" as L
+participant "Catalog Service" as C
+database "loan_db" as D
+
+B -> S : «Выдать»
+S -> G : POST /api/loans/loans\n{reservation_id}, Bearer JWT
+activate G
+G -> A : GET /verify
+A --> G : 200, роль librarian
+G -> L : POST /loans, X-User-Role
+activate L
+L -> D : SELECT бронь и выдачи читателя
+L -> L : check_can_borrow()
+L -> C : POST /internal/books/{id}/take-copy\nX-Internal-Token
+activate C
+alt есть свободный экземпляр
+  C --> L : 200 {copy_id, inventory_number}
+  L -> D : INSERT loans, UPDATE reservations\n(одна транзакция)
+  L --> G : 201 {loan, due_at = +14 дней}
+  G --> S : 201
+  S --> B : «Выдано»
+else все экземпляры выданы
+  C --> L : 409 «Нет свободных экземпляров»
+  deactivate C
+  L --> G : 409 {detail}
+  deactivate L
+  G --> S : 409
+  deactivate G
+  S --> B : текст ошибки
+end
+@enduml

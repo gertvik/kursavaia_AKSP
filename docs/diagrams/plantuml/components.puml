@@ -1,0 +1,31 @@
+@startuml components
+!include _style.iuml
+skinparam componentStyle uml2
+
+actor "Читатель /\nбиблиотекарь" as User
+component "Клиентское приложение\n(React + TypeScript, SPA)" as SPA
+() "REST API\n/api/*" as API
+component "API-шлюз\n(Nginx)" as GW
+API - GW
+
+package "Микросервисы (FastAPI)" {
+  component "Auth Service" as Auth
+  component "Catalog Service" as Cat
+  component "Loan Service" as Loan
+}
+package "PostgreSQL 16" {
+  database "auth_db" as ADB
+  database "catalog_db" as CDB
+  database "loan_db" as LDB
+}
+
+User --> SPA : HTTPS
+SPA --> API : JSON, Bearer JWT
+GW --> Auth : /api/auth/*\n/verify (auth_request)
+GW --> Cat : /api/catalog/*
+GW --> Loan : /api/loans/*
+Loan -left-> Cat : /internal/*\nX-Internal-Token
+Auth --> ADB : SQL
+Cat --> CDB : SQL
+Loan --> LDB : SQL
+@enduml

@@ -1,0 +1,39 @@
+@startuml deploy
+!include _style.iuml
+
+node "Компьютер пользователя" <<device>> {
+  node "Веб-браузер" <<execution environment>> {
+    artifact "SPA\n(index.html, JS, CSS)" as SPA
+  }
+}
+
+node "GitHub Actions" <<device>> {
+  node "ubuntu-latest" <<execution environment>> {
+    artifact "ci.yml" as CI
+  }
+}
+
+node "Сервер" <<device>> {
+  node "Docker Engine + Docker Compose\nсеть library_default" <<execution environment>> {
+    node "gateway\nnginx:1.27-alpine\n:8080 → 80" <<container>> as GW
+    node "frontend\nnginx:1.27-alpine" <<container>> as FE
+    node "auth-service\npython:3.12-slim\nuvicorn :8000" <<container>> as AUTH
+    node "catalog-service\npython:3.12-slim\nuvicorn :8000" <<container>> as CAT
+    node "loan-service\npython:3.12-slim\nuvicorn :8000" <<container>> as LOAN
+    node "postgres\npostgres:16-alpine\n:5433 → 5432" <<container>> as PG
+    database "pgdata" <<volume>> as VOL
+  }
+}
+
+SPA --> GW : HTTP :8080
+GW --> FE : HTTP
+GW --> AUTH : HTTP
+GW --> CAT : HTTP
+GW --> LOAN : HTTP
+LOAN --> CAT : HTTP
+AUTH --> PG : TCP 5432
+CAT --> PG : TCP 5432
+LOAN --> PG : TCP 5432
+PG -- VOL
+CI ..> GW : сборка образов
+@enduml
